@@ -4,6 +4,8 @@
 
 [راهنمای فارسی](README.fa.md)
 
+[Optional ASCF profile and checkpoints (Persian)](docs/ASCF.fa.md). The scoring and output rules below describe the default profile.
+
 A local workflow toolkit for mapping independently testable regulatory requirements to a pinned Secure Controls Framework edition, with assessment-objective evidence and Persian terminology support.
 
 This release brings the earlier mapping protocol, AO-aware candidate retrieval and Persian translation references into one tested codebase. It keeps source text and mapping decisions separate from translations. It is not an official SCF product or an automatic compliance determination.

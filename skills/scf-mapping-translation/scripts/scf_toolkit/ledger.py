@@ -3,11 +3,12 @@
 A successful check confirms machine-checkable invariants and recorded reviews,
 not the truth of a semantic or legal judgment.
 """
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime
 import re
+from .ascf import display_rows
 from .catalog import index_catalog
-from .common import DataError, digest, require, score, text, unique
+from .common import DataError, require, score, text, unique
 
 COLUMNS = ['FDE #', 'FDE Name', 'FDE Description', 'STRM Rationale', 'STRM Relationship',
            'SCF Control', 'SCF #', 'SCF Description', 'Strength of Relationship', 'Notes']
@@ -49,10 +50,10 @@ def inspect_inventory(inventory):
     return {pair: record for pair, record in zip(pairs, requirements)}
 
 
-def validate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
+def validate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None, persian_xlsx=None):
     errors = []
     try:
-        rows, summary = adjudicate(doc, catalog, inventory, catalog_hash, inventory_hash)
+        rows, summary = adjudicate(doc, catalog, inventory, catalog_hash, inventory_hash, persian_xlsx)
     except (DataError, KeyError, TypeError, AttributeError, ValueError, IndexError) as error:
         errors.append(str(error))
         rows, summary = [], {}
@@ -61,7 +62,7 @@ def validate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
             'review_attestations_authenticated_by_code': False, **summary}, rows
 
 
-def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
+def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None, persian_xlsx=None):
     require(isinstance(doc, dict), 'Ledger must be an object')
     controls = index_catalog(catalog)
     parents = inspect_inventory(inventory)
@@ -73,6 +74,19 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
             require(meta[label] == expected, label + ' mismatch')
     profile = meta.get('profile')
     require(isinstance(profile, dict), 'Explicit methodology profile required')
+    extension = profile.get('extension')
+    require(extension in (None, 'ASCF'), 'Unknown methodology extension')
+    ascf = extension == 'ASCF'
+    if ascf:
+        require(meta.get('scf_version') == '2026.4', 'ASCF requires SCF 2026.4')
+        require(catalog_hash and inventory_hash, 'Frozen ASCF input hashes required')
+        require(bool(re.fullmatch('[a-f0-9]{64}', meta.get('template_sha256', ''))), 'Template SHA-256 required')
+        require(all(c['assessment_objectives'] and all(text(ao['id']) and ao.get('source_control_id') == c['id']
+                    for ao in c['assessment_objectives']) for c in controls.values()), 'ASCF requires explicit AO ownership')
+        review(meta.get('display_review'), 'Persian display')
+    else:
+        require(persian_xlsx is None, 'Persian display requires explicit ASCF extension')
+    minimum = 1 if ascf else 5
     equality = profile.get('equality_label')
     require(equality in ('Equal', 'Equal To'), 'Pin equality spelling to the selected methodology profile')
     rationale = profile.get('rationale')
@@ -117,6 +131,15 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
         context = ob.get('applicable_parent_context', '')
         require(isinstance(context, str) and (not context or context in parent['text_exact']), 'Parent context must be an exact source passage')
         if parent.get('preamble_exact'):
+            # An ordered match already exists. Moving its first quote earlier or
+            # its last later cannot break that order; only these extremes matter.
+            source = parent['text_exact']
+            start = source.index(parent['preamble_exact'])
+            end = start + len(parent['preamble_exact'])
+            first, last = fragments[0], fragments[-1]
+            left = source.index(first) + len(first) - len(first.lstrip())
+            right = source.rindex(last) + len(last.rstrip())
+            require(left < start or right > end, 'Preamble cannot consume entire atomic obligation')
             require(parent['preamble_exact'] in context, 'Inherited parent context must be retained in every child')
         review(ob.get('source_review'), 'Source/atomicity ' + ob['id'])
         children[(ob['source_id'], ob['fde_id'])].append(ob)
@@ -140,7 +163,8 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
             require(candidate.get('disposition') in ('ACCEPTED', 'REJECTED'), 'Unresolved candidate')
             if candidate['disposition'] == 'ACCEPTED':
                 accepted_strength = score(candidate.get('score'))
-                require(float(accepted_strength).is_integer() and accepted_strength >= 5, 'Accepted candidate strength must be a whole number from 5 to 10')
+                require(isinstance(accepted_strength, int) and accepted_strength >= minimum,
+                        f'Accepted candidate strength must be a whole number from {minimum} to 10')
         review(item.get('review'), 'Search review ' + oid)
         search_map[oid] = item
     require(set(search_map) == set(obs), 'Every obligation needs a reviewed control/AO search')
@@ -153,7 +177,8 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
         allowed_rationales = {'Functional'} if rationale == 'Functional' else {'Functional', 'Semantic', 'Syntactic'}
         require(mapping.get('rationale') in allowed_rationales, 'Rationale conflicts with pinned profile')
         strength = score(mapping.get('score'))
-        require(float(strength).is_integer() and strength >= 5, 'Accepted mapping strength must be a whole number from 5 to 10')
+        require(isinstance(strength, int) and strength >= minimum,
+                f'Accepted mapping strength must be a whole number from {minimum} to 10')
         require(text(mapping.get('shared_mandatory_clause')) and text(mapping.get('decision_reason')), 'Shared mandatory outcome and reason required')
         require(all(isinstance(mapping.get(k), str) for k in ('fde_only_clauses', 'scf_only_clauses')), 'Both set-difference fields must be explicit')
         rel = mapping['relationship']
@@ -187,6 +212,9 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
         require(bool(alternatives) or not (broad), 'Broad mapping needs competing-control comparison')
         for alternate in alternatives:
             require(alternate.get('scf_id') in controls and alternate['scf_id'] != sid and text(alternate.get('reason')), 'Invalid competing control')
+        if ascf:
+            reviewed = {c['scf_id'] for c in search_map[oid]['candidates']}
+            require(all(a['scf_id'] in reviewed for a in alternatives), 'Competing control missing from search review')
         accepted = {c['scf_id']: c for c in search_map[oid]['candidates'] if c['disposition'] == 'ACCEPTED'}
         require(sid in accepted and score(accepted[sid].get('score')) == strength, 'Mapping differs from reviewed candidate decision')
         mapped[oid].append(mapping)
@@ -199,6 +227,8 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
     for gap in gaps:
         oid = gap.get('obligation_id')
         require(oid in obs and oid not in mapped and oid not in gap_map, 'Duplicate/unknown/contradictory no-match disposition')
+        require(all(gap.get(k) in (None, '') for k in ('score', 'scf_id', 'rationale')),
+                'No-match must have blank strength, control and rationale')
         require(text(gap.get('reason')), 'No-match explanation required')
         require(all(c['disposition'] == 'REJECTED' for c in search_map[oid]['candidates']), 'No-match has an accepted search candidate')
         review(gap.get('review'), 'No-match ' + oid)
@@ -217,7 +247,8 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None):
         review(item.get('review'), 'Combined coverage ' + oid)
         coverage_map[oid] = item
     require(set(coverage_map) == set(mapped), 'Combined coverage/residual review required for every mapped obligation')
-    expected = canonical_rows(doc, catalog, inventory)
+    expected = (display_rows(doc, controls, parents, persian_xlsx, COLUMNS) if ascf
+                else canonical_rows(doc, catalog, inventory))
     if 'output_rows' in doc:
         require(doc['output_rows'] == expected, 'Output rows differ from canonical approved ten-column values')
     return expected, {'source_documents': len(inventory['documents']), 'source_requirements': len(parents),
