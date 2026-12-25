@@ -131,9 +131,15 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None, 
         context = ob.get('applicable_parent_context', '')
         require(isinstance(context, str) and (not context or context in parent['text_exact']), 'Parent context must be an exact source passage')
         if parent.get('preamble_exact'):
-            before, preamble, after = parent['text_exact'].partition(parent['preamble_exact'])
-            require(any(f not in preamble or f in before or f in after for f in fragments),
-                    'Preamble cannot consume entire atomic obligation')
+            # An ordered match already exists. Moving its first quote earlier or
+            # its last later cannot break that order; only these extremes matter.
+            source = parent['text_exact']
+            start = source.index(parent['preamble_exact'])
+            end = start + len(parent['preamble_exact'])
+            first, last = fragments[0], fragments[-1]
+            left = source.index(first) + len(first) - len(first.lstrip())
+            right = source.rindex(last) + len(last.rstrip())
+            require(left < start or right > end, 'Preamble cannot consume entire atomic obligation')
             require(parent['preamble_exact'] in context, 'Inherited parent context must be retained in every child')
         review(ob.get('source_review'), 'Source/atomicity ' + ob['id'])
         children[(ob['source_id'], ob['fde_id'])].append(ob)
