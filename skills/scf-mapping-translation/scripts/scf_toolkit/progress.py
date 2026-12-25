@@ -1,12 +1,13 @@
 """Single-writer checkpoints: the state is itself a ledger, never an export shortcut."""
 from .common import load, require, write_json
 from .ledger import inspect_inventory, validate
+from .workbook import reference_layout
 
 
 SECTIONS = ('obligations', 'search_reviews', 'mappings', 'no_matches', 'coverage_reviews')
 
 
-def checkpoint(state, batch, catalog, inventory, catalog_hash, inventory_hash, persian_xlsx=None):
+def checkpoint(state, batch, catalog, inventory, catalog_hash, inventory_hash, persian_xlsx=None, template=None):
     requirements = inventory['requirements']
     keys = list(inspect_inventory(inventory))
 
@@ -24,6 +25,9 @@ def checkpoint(state, batch, catalog, inventory, catalog_hash, inventory_hash, p
         current = load(state)
         require(isinstance(current, dict), 'Invalid checkpoint')
         count = check_prefix(current)
+    pinned = current if current is not None else batch
+    if pinned is not None and pinned['metadata']['profile'].get('extension') == 'ASCF':
+        reference_layout(template, pinned['metadata'])
     if batch is not None:
         require(batch.get('pending') == [] and 'output_rows' not in batch,
                 'Submit only completed decisions without cached output rows')

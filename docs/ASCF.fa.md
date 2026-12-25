@@ -57,9 +57,9 @@ run shortlist --catalog local-data/catalog.json --query "عبارت جست‌و�
 ~~~bash
 inputs=(--catalog local-data/catalog.json --inventory local-data/inventory.json --persian-xlsx local-data/fa.xlsx)
 state=local-data/progress.json
-run checkpoint "${inputs[@]}" --state "$state"
-run checkpoint "${inputs[@]}" --state "$state" --ledger local-data/batch.json
-run checkpoint "${inputs[@]}" --state "$state"
+run checkpoint "${inputs[@]}" --state "$state" --template local-data/reference.xlsx
+run checkpoint "${inputs[@]}" --state "$state" --template local-data/reference.xlsx --ledger local-data/batch.json
+run checkpoint "${inputs[@]}" --state "$state" --template local-data/reference.xlsx
 ~~~
 
 اولین دستور بدون دفتر، شناسهٔ بند بعدی را می‌دهد. دستور دوم فقط بستهٔ **جدید** را اضافه می‌کند. پس از توقف، دستور سوم را اجرا کنید: وضعیت قبلی دوباره اعتبارسنجی می‌شود و next نقطهٔ ادامه را نشان می‌دهد. هم‌زمان فقط یک نویسنده مجاز است. بستهٔ نامعتبر جای وضعیت سالم را نمی‌گیرد. با تغییر منابع، وضعیت جداگانه بسازید. برای حالت پایه، گزینهٔ فایل فارسی را حذف کنید. برای خروجی نهایی باید وضعیت COMPLETE باشد.

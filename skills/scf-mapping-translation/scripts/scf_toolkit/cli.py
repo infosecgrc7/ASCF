@@ -42,6 +42,7 @@ def main(argv=None):
             p.add_argument('--' + name, type=Path, required=True)
         if command == 'checkpoint':
             p.add_argument('--state', type=Path, required=True)
+            p.add_argument('--template', type=Path)
         elif command == 'validate':
             p.add_argument('--report', type=Path)
         elif command == 'build-xlsx':
@@ -85,7 +86,7 @@ def main(argv=None):
             doc = load(args.ledger) if args.ledger else None
             sources = (doc, catalog, inventory)
             if args.command == 'checkpoint':
-                result = checkpoint(args.state, *sources, catalog_hash, inventory_hash, args.persian_xlsx)
+                result = checkpoint(args.state, *sources, catalog_hash, inventory_hash, args.persian_xlsx, args.template)
             elif args.command == 'build-xlsx':
                 result = build_workbook(*sources, args.out, catalog_hash, inventory_hash,
                                         args.template, args.persian_xlsx)

@@ -53,8 +53,8 @@
       "sha256": "f3c069e81c899ea148cf21471ecf3d9cd8fc153ecc3e992a2593119cbc1d7056"
     },
     "docs/ASCF.fa.md": {
-      "bytes": 9539,
-      "sha256": "9f2740838a632a6848bd05f8d2b0be7b0eaa4377e9547d72c287a9873d96679a"
+      "bytes": 9650,
+      "sha256": "fc18ffa90df97662a764dd158671978d29e3ff22ca5e18fc56ab2ad9f25bf914"
     },
     "docs/MIGRATION.md": {
       "bytes": 2617,
@@ -189,8 +189,8 @@
       "sha256": "9484c34d53c647ac8474c6bdab8329f105cf254b49968c73e3848a709d9878e7"
     },
     "skills/scf-mapping-translation/scripts/scf_toolkit/cli.py": {
-      "bytes": 6376,
-      "sha256": "42303ba2b98d144adb8e19c7a656a23e40e5e2028600a83c44c45dc0547a9185"
+      "bytes": 6443,
+      "sha256": "60131b4269d06db4c7ea49f4192aba66e092371f452c406452acea8887e1223a"
     },
     "skills/scf-mapping-translation/scripts/scf_toolkit/common.py": {
       "bytes": 1939,
@@ -201,8 +201,8 @@
       "sha256": "8ad42bd4d4b67806fbe607f39f0bc7895b9f267d44de486b079d8359e8b78845"
     },
     "skills/scf-mapping-translation/scripts/scf_toolkit/progress.py": {
-      "bytes": 2417,
-      "sha256": "d4764e2216e3e04019ab2db70a82ccccc7abca570088613ce5e6b3a1057a65b3"
+      "bytes": 2669,
+      "sha256": "2bfa8c18faf2986bd52ff854d9a82bac7b60ee57976c8dbceae430e6d6943b64"
     },
     "skills/scf-mapping-translation/scripts/scf_toolkit/retrieval.py": {
       "bytes": 3311,
@@ -221,8 +221,8 @@
       "sha256": "d7712b07c16e40bcb28ab04f9b151d3bc5ee9ce68f0df2371fb7f556c54cef0d"
     },
     "tests/test_ascf.py": {
-      "bytes": 13376,
-      "sha256": "c690be9471216e0491e75c5a2f1bd11eca338133fca18d40baf5b7af3af1c6b7"
+      "bytes": 13637,
+      "sha256": "eb01f96339dbd110c3e6f00f3b31156406c8e629e611395d9eb6ad74e192e258"
     },
     "tests/test_toolkit.py": {
       "bytes": 26121,

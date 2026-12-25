@@ -252,7 +252,7 @@ class PhaseOne(unittest.TestCase):
                 entry['obligation_id'] += '-۲'
         state, batch = self.root / 'state.json', self.root / 'batch.json'
         args = ['--catalog', self.catalog_path, '--inventory', self.inventory_path, '--persian-xlsx', self.fa]
-        progress = ['checkpoint', *args, '--state', state]
+        progress = ['checkpoint', *args, '--state', state, '--template', self.template]
         self.assertEqual(self.cli(*progress)['completed'], 0)
         write_json(batch, second)
         self.cli(*progress, '--ledger', batch, success=False)
@@ -260,6 +260,11 @@ class PhaseOne(unittest.TestCase):
         write_json(batch, self.doc)
         self.cli(*progress, '--ledger', batch)
         before = digest(state)
+        original = self.template.read_bytes()
+        self.template.write_bytes(original + b' ')
+        self.cli(*progress, success=False)
+        self.template.write_bytes(original)
+        self.cli(*progress[:-2], success=False)
         self.assertEqual(self.cli(*progress)['next']['fde_id'], '۲')
         self.cli('validate', *args, '--ledger', state, success=False)
         self.cli(*progress, '--ledger', batch, success=False)
