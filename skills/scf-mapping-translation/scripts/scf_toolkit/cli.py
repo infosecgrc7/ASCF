@@ -7,10 +7,11 @@ from . import __version__
 from .common import DataError, digest, load, write_json
 from .catalog import extract
 from .ledger import validate
+from .progress import checkpoint
 from .retrieval import Search
 from .terms import Terminology, import_glossaries
 from .translation import check_units
-from .workbook import build_workbook, verify_workbook
+from .workbook import build_workbook, reference_layout, verify_workbook
 
 
 def main(argv=None):
@@ -33,16 +34,21 @@ def main(argv=None):
     p.add_argument('--query', required=True)
     p.add_argument('--k', type=int, default=15)
     p.add_argument('--out', type=Path)
-    for command in ('validate', 'build-xlsx', 'check-xlsx'):
+    for command in ('validate', 'build-xlsx', 'check-xlsx', 'checkpoint'):
         p = sub.add_parser(command)
-        for name in ('ledger', 'catalog', 'inventory'):
+        p.add_argument('--persian-xlsx', type=Path)
+        p.add_argument('--ledger', type=Path, required=command != 'checkpoint')
+        for name in ('catalog', 'inventory'):
             p.add_argument('--' + name, type=Path, required=True)
-        if command == 'validate':
+        if command == 'checkpoint':
+            p.add_argument('--state', type=Path, required=True)
+        elif command == 'validate':
             p.add_argument('--report', type=Path)
         elif command == 'build-xlsx':
             p.add_argument('--out', type=Path, required=True)
             p.add_argument('--template', type=Path)
         else:
+            p.add_argument('--template', type=Path)
             p.add_argument('--xlsx', type=Path, required=True)
     p = sub.add_parser('translation-qa')
     p.add_argument('jsonl', type=Path)
@@ -67,17 +73,31 @@ def main(argv=None):
                       'candidates': Search(load(args.catalog)).shortlist(args.query, args.k)}
             if args.out:
                 write_json(args.out, result)
-        elif args.command in ('validate', 'build-xlsx', 'check-xlsx'):
-            doc, catalog, inventory = load(args.ledger), load(args.catalog), load(args.inventory)
-            result, rows = validate(doc, catalog, inventory, digest(args.catalog), digest(args.inventory))
-            if result['status'] != 'READY_FOR_EXPORT':
-                exit_code = 1
+        elif args.command in ('validate', 'build-xlsx', 'check-xlsx', 'checkpoint'):
+            inputs = [args.catalog, args.inventory, args.ledger, args.persian_xlsx, getattr(args, 'template', None)]
+            output = getattr(args, 'state', None) or getattr(args, 'out', None) or getattr(args, 'report', None)
+            if output and any(output.resolve() == path.resolve() for path in inputs if path):
+                raise DataError('Output must not replace an input')
+            catalog_hash, inventory_hash = digest(args.catalog), digest(args.inventory)
+            catalog, inventory = load(args.catalog), load(args.inventory)
+            if catalog_hash != digest(args.catalog) or inventory_hash != digest(args.inventory):
+                raise DataError('Source changed while loading')
+            doc = load(args.ledger) if args.ledger else None
+            sources = (doc, catalog, inventory)
+            if args.command == 'checkpoint':
+                result = checkpoint(args.state, *sources, catalog_hash, inventory_hash, args.persian_xlsx)
             elif args.command == 'build-xlsx':
-                result = build_workbook(doc, catalog, inventory, args.out, digest(args.catalog), digest(args.inventory), args.template)
-            elif args.command == 'check-xlsx':
-                result = verify_workbook(args.xlsx, rows)
-            if args.command == 'validate' and args.report:
-                write_json(args.report, result)
+                result = build_workbook(*sources, args.out, catalog_hash, inventory_hash,
+                                        args.template, args.persian_xlsx)
+            else:
+                result, rows = validate(*sources, catalog_hash, inventory_hash, args.persian_xlsx)
+                if result['status'] != 'READY_FOR_EXPORT':
+                    exit_code = 1
+                elif args.command == 'check-xlsx':
+                    layout = reference_layout(args.template, doc['metadata']) if args.persian_xlsx else None
+                    result = verify_workbook(args.xlsx, rows, layout)
+                if args.command == 'validate' and args.report:
+                    write_json(args.report, result)
         else:
             result = check_units(args.jsonl, Terminology(args.references) if args.references else None)
             exit_code = 0 if result['status'] == 'READY_FOR_SEMANTIC_REVIEW' else 1
