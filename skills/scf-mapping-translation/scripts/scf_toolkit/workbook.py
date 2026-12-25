@@ -33,7 +33,10 @@ def reference_layout(template, metadata):
             for style in row:
                 require(style['number_format'] in ('General', '@', '0'), 'Unsupported template number format')
         require(digest(template) == fingerprint, 'Template changed during import')
-        return {'styles': styles, 'widths': {key: d.width for key, d in sheet.column_dimensions.items()},
+        return {'styles': styles,
+                'widths': {key: (d.min, d.max, d.width) for key, d in sheet.column_dimensions.items()},
+                'defaults': {k: getattr(sheet.sheet_format, k) for k in
+                             ('baseColWidth', 'defaultColWidth', 'defaultRowHeight', 'customHeight')},
                 'heights': [sheet.row_dimensions[i].height for i in range(1, len(styles) + 1)],
                 'rtl': sheet.sheet_view.rightToLeft, 'freeze': sheet.freeze_panes,
                 'grid': sheet.sheet_view.showGridLines, 'theme': book.loaded_theme}
@@ -55,8 +58,13 @@ def apply_layout(ws, layout, *, verify=False):
     apply(ws.sheet_view, 'rightToLeft', layout['rtl'])
     apply(ws.sheet_view, 'showGridLines', layout['grid'])
     apply(ws, 'freeze_panes', layout['freeze'])
-    for key, width in layout['widths'].items():
-        apply(ws.column_dimensions[key], 'width', width)
+    for key, value in layout['defaults'].items():
+        apply(ws.sheet_format, key, value)
+    for key, (start, end, width) in layout['widths'].items():
+        dimension = ws.column_dimensions[key]
+        apply(dimension, 'min', start)
+        apply(dimension, 'max', end)
+        apply(dimension, 'width', width)
     for i, row in enumerate(ws.rows):
         index = min(i, len(layout['styles']) - 1)
         apply(ws.row_dimensions[i + 1], 'height', layout['heights'][index])

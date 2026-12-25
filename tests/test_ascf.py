@@ -65,6 +65,10 @@ class PhaseOne(unittest.TestCase):
         sheet.title = 'STRM Mapping'
         sheet.append(COLUMNS)
         sheet.append(['sample'] * 10)
+        sheet.sheet_format.defaultRowHeight = 24
+        sheet.sheet_format.defaultColWidth = 21
+        sheet.column_dimensions.group('B', 'D', hidden=False)
+        sheet.column_dimensions['B'].width = 45
         sheet.column_dimensions['H'].width = 65
         sheet['H2'].font = openpyxl.styles.Font(bold=True)
         sheet['C2'].alignment = openpyxl.styles.Alignment(wrap_text=True)
@@ -199,6 +203,10 @@ class PhaseOne(unittest.TestCase):
         self.assertEqual(sheet['E3'].value, 'No Relationship')
         self.assertIsNone(sheet['I3'].value)
         self.assertTrue(sheet['H2'].value.startswith('رویدادهای امنیتی'))
+        self.assertEqual(sheet.sheet_format.defaultRowHeight, 24)
+        self.assertEqual(sheet.sheet_format.defaultColWidth, 21)
+        self.assertEqual(sheet.column_dimensions['B'].max, 4)
+        self.assertEqual(sheet.column_dimensions['B'].width, 45)
         self.assertEqual(sheet.column_dimensions['H'].width, 65)
         sheet.column_dimensions['H'].width = 30
         wb.save(output)
