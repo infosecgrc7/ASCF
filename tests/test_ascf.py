@@ -169,6 +169,16 @@ class PhaseOne(unittest.TestCase):
         preamble = self.inventory['requirements'][0]['preamble_exact']
         self.doc['obligations'][1].update(text_exact=preamble, source_fragments=[preamble])
         self.blocked('Preamble cannot consume')
+        parent = self.inventory['requirements'][0]
+        repeated = 'نگهداری کند.'
+        parent['preamble_exact'] = repeated + ' ' + preamble
+        parent['text_exact'] = repeated + ' ' + parent['text_exact']
+        for ob in self.doc['obligations']:
+            ob['applicable_parent_context'] = parent['preamble_exact']
+        self.doc['obligations'][1].update(text_exact=repeated, source_fragments=[repeated])
+        write_json(self.inventory_path, self.inventory)
+        self.meta['inventory_sha256'] = digest(self.inventory_path)
+        self.assertEqual(self.check()[0]['status'], 'READY_FOR_EXPORT')
 
     def test_persian_notes(self):
         self.mapping['decision_reason'] = 'English only'

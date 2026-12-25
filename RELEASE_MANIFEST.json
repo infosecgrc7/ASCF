@@ -197,8 +197,8 @@
       "sha256": "b64f1b6dc937e9203190cd355aacd4416883f13f7002ec7ad8a86ec5eb3d1ae0"
     },
     "skills/scf-mapping-translation/scripts/scf_toolkit/ledger.py": {
-      "bytes": 20219,
-      "sha256": "e9ac800bdaa1fe998ad1f409920798863529992fca4e058a068b6126fbc1d5f9"
+      "bytes": 20305,
+      "sha256": "7bc0c481efe0367dc4382fc346769ca6b809c1a0aaa68024ba3f6d95c908eba8"
     },
     "skills/scf-mapping-translation/scripts/scf_toolkit/progress.py": {
       "bytes": 2669,
@@ -221,8 +221,8 @@
       "sha256": "16ce7177557dde60dd46dd75c765ceaa9fd355e36715b523830cc0710481497c"
     },
     "tests/test_ascf.py": {
-      "bytes": 14364,
-      "sha256": "f5dd44e0cabf6f6f4dc4d93859a06cc6cf07b7340e39a0fa0d9975c8f1d3af1f"
+      "bytes": 14991,
+      "sha256": "4807eeda09a8dda93438c8845e2aef32fa41ced7a8a59b44069dc3e2865d536c"
     },
     "tests/test_toolkit.py": {
       "bytes": 26121,
