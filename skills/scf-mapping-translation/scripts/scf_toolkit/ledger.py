@@ -131,6 +131,8 @@ def adjudicate(doc, catalog, inventory, catalog_hash=None, inventory_hash=None, 
         context = ob.get('applicable_parent_context', '')
         require(isinstance(context, str) and (not context or context in parent['text_exact']), 'Parent context must be an exact source passage')
         if parent.get('preamble_exact'):
+            require(any(fragment.strip() not in parent['preamble_exact'] for fragment in fragments),
+                    'Preamble cannot consume entire atomic obligation')
             require(parent['preamble_exact'] in context, 'Inherited parent context must be retained in every child')
         review(ob.get('source_review'), 'Source/atomicity ' + ob['id'])
         children[(ob['source_id'], ob['fde_id'])].append(ob)

@@ -161,6 +161,11 @@ class PhaseOne(unittest.TestCase):
         del coverage['minimality_reason']
         self.blocked('necessary')
 
+    def test_preamble_is_not_an_obligation(self):
+        preamble = self.inventory['requirements'][0]['preamble_exact']
+        self.doc['obligations'][1].update(text_exact=preamble, source_fragments=[preamble])
+        self.blocked('Preamble cannot consume')
+
     def test_persian_notes(self):
         self.mapping['decision_reason'] = 'English only'
         self.blocked('Persian decision')
